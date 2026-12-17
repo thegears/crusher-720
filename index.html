@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crusher 720 Studio</title>
+<style>
+  :root {
+    --bg: #05070c;
+    --surface: rgba(15, 19, 29, 0.72);
+    --surface-2: rgba(24, 30, 46, 0.82);
+    --fg: #f8fafc;
+    --muted: #94a3b8;
+    --line: rgba(148, 163, 184, 0.14);
+    --line-hi: rgba(148, 163, 184, 0.34);
+    --ok: #22c55e;
+    --err: #ef4444;
+    --theme-a: #6366f1;
+    --theme-b: #22d3ee;
+    --theme-glow: rgba(99, 102, 241, 0.24);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--fg);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse 65% 45% at 50% 10%, var(--theme-glow), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(34, 211, 238, 0.11), transparent 65%),
+      var(--bg);
+    transition: background 0.4s ease;
+  }
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 18px 56px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    border-radius: 20px;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .pill.ok { color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+  .pill.err { color: var(--err); border-color: rgba(239, 68, 68, 0.35); }
+
+  .studio-grid {
+    display: grid;
+    grid-template-columns: 280px minmax(320px, 1fr) 280px;
+    gap: 18px;
+    align-items: center;
+  }
+  @media (max-width: 1020px) {
+    .studio-grid { grid-template-columns: 1fr 1fr; }
+    .center-stage { grid-column: 1 / -1; order: -1; }
+  }
+  @media (max-width: 680px) {
+    .studio-grid { grid-template-columns: 1fr; }
+  }
+
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 16px;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    box-shadow: 0 22px 44px -26px rgba(0, 0, 0, 0.85);
+  }
+  .panel-title {
+    position: relative;
+    z-index: 2;
+    margin: 0 0 11px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .actions + .actions { margin-top: 8px; }
+
+  .warn-note {
+    position: relative;
+    z-index: 2;
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+  }
+
+  button {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--fg);
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--line-hi);
+    background: rgba(38, 47, 70, 0.92);
+    transform: translateY(-1px);
+  }
+  button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+  button:disabled { opacity: 0.36; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--theme-a); outline-offset: 2px; }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--theme-a), #4338ca);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.1); }
+  button.on {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(34, 211, 238, 0.16));
+    border-color: var(--theme-a);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .center-stage {
+    position: relative;
+    min-height: 460px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 16px;
+    border-radius: 24px;
+    background: radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.09), rgba(10, 13, 21, 0.56) 72%);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .ambient-svg {
+    position: absolute;
+    inset: 28px 12px auto;
+    width: calc(100% - 24px);
+    height: 300px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .eq-motif {
+    opacity: 0;
+    transform: scale(0.96);
+    transform-origin: center;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .eq-motif.active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .stage-top {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .mode-badge {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--theme-b);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .float-zone {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 340px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: floatBob 4.2s ease-in-out infinite;
+    transition: filter 0.25s ease;
+  }
+  .float-zone.pulse {
+    filter: drop-shadow(0 0 26px rgba(34, 211, 238, 0.38));
+  }
+  @keyframes floatBob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-9px); }
+  }
+  .headset-svg {
+    width: 100%;
+    max-height: 290px;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.78));
+  }
+
+  .shadow-pad {
+    position: relative;
+    z-index: 1;
+    width: 170px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72), transparent 72%);
+    animation: shadowBreath 4.2s ease-in-out infinite;
+    margin-top: -6px;
+  }
+  @keyframes shadowBreath {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(0.84); opacity: 0.5; }
+  }
+
+  .specs {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .spec {
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .spec-k { font-size: 10.5px; color: var(--muted); }
+  .spec-v { font-size: 13px; font-weight: 600; margin-top: 1px; word-break: break-word; }
+
+  #notice {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+  .ok { color: var(--ok); }
+  .err { color: var(--err); }
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Crusher 720 Studio</h1>
+      <p>Airoha RACE over RFCOMM · Web Serial</p>
+    </div>
+    <span id="status" class="pill">Disconnected</span>
+  </header>
+
+  <div class="studio-grid">
+    <div class="side-col">
+      <section class="panel">
+        <h2 class="panel-title">Connection</h2>
+        <div class="actions">
+          <button class="primary" id="connect">Connect</button>
+          <button id="connect2">Unfiltered</button>
+          <button id="disconnect" disabled>Disconnect</button>
+          <button id="refresh" disabled>Refresh</button>
+        </div>
+        <p class="warn-note">Before connecting on this site, close the Skullcandy app on your phone.</p>
+        <div id="notice">Ready.</div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">EQ Preset</h2>
+        <div class="actions" id="eqbtns"></div>
+      </section>
+    </div>
+
+    <section class="center-stage">
+      <div class="stage-top">
+        <span class="mode-badge" id="svg-mode">STANDARD</span>
+      </div>
+
+      <svg class="ambient-svg" viewBox="0 0 380 300" aria-hidden="true">
+        <g id="motif-1" class="eq-motif active">
+          <circle cx="190" cy="145" r="106" fill="none" stroke="rgba(99,102,241,0.14)" stroke-width="1.5"/>
+          <path d="M 326 56 L 326 116 A 13 13 0 1 1 313 103 L 313 68 L 352 60 L 352 108 A 13 13 0 1 1 339 95 L 339 54 Z" fill="rgba(99,102,241,0.20)"/>
+        </g>
+        <g id="motif-2" class="eq-motif">
+          <circle cx="190" cy="145" r="96" fill="none" stroke="rgba(34,211,238,0.16)" stroke-width="1.5"/>
+          <rect x="322" y="54" width="26" height="44" rx="13" fill="none" stroke="rgba(34,211,238,0.24)" stroke-width="1.5"/>
+          <path d="M 314 84 A 21 21 0 0 0 356 84 M 335 105 L 335 118" fill="none" stroke="rgba(34,211,238,0.24)" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+        <g id="motif-3" class="eq-motif">
+          <rect x="78" y="44" width="224" height="202" rx="34" fill="none" stroke="rgba(244,114,182,0.14)" stroke-width="1.5"/>
+          <rect x="314" y="60" width="54" height="36" rx="6" fill="none" stroke="rgba(244,114,182,0.24)" stroke-width="1.5"/>
+          <polygon points="336,71 336,85 349,78" fill="rgba(244,114,182,0.28)"/>
+        </g>
+        <g id="motif-7" class="eq-motif">
+          <circle cx="190" cy="145" r="110" fill="none" stroke="rgba(168,85,247,0.16)" stroke-width="1.5"/>
+          <rect x="28" y="130" width="7" height="34" rx="3.5" fill="rgba(168,85,247,0.24)"/>
+          <rect x="42" y="104" width="7" height="60" rx="3.5" fill="rgba(168,85,247,0.30)"/>
+          <rect x="56" y="118" width="7" height="46" rx="3.5" fill="rgba(168,85,247,0.24)"/>
+          <rect x="316" y="114" width="7" height="48" rx="3.5" fill="rgba(168,85,247,0.24)"/>
+          <rect x="330" y="92" width="7" height="70" rx="3.5" fill="rgba(168,85,247,0.30)"/>
+          <rect x="344" y="122" width="7" height="40" rx="3.5" fill="rgba(168,85,247,0.24)"/>
+        </g>
+      </svg>
+
+      <div class="float-zone" id="float-zone">
+        <svg class="headset-svg" viewBox="0 0 360 390" role="img" aria-label="Skullcandy Crusher 720 model">
+          <defs>
+            <linearGradient id="bandOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#3c4350"/>
+              <stop offset="35%" stop-color="#1e222b"/>
+              <stop offset="70%" stop-color="#0f1218"/>
+              <stop offset="100%" stop-color="#2c323e"/>
+            </linearGradient>
+            <linearGradient id="bandPad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#5d6573"/>
+              <stop offset="45%" stop-color="#262a34"/>
+              <stop offset="100%" stop-color="#0b0d12"/>
+            </linearGradient>
+            <radialGradient id="shellMain" cx="42%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#48505e"/>
+              <stop offset="40%" stop-color="#232831"/>
+              <stop offset="82%" stop-color="#101218"/>
+              <stop offset="100%" stop-color="#07080b"/>
+            </radialGradient>
+            <radialGradient id="cushionOuter" cx="45%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#3f4652"/>
+              <stop offset="55%" stop-color="#171a21"/>
+              <stop offset="100%" stop-color="#08090c"/>
+            </radialGradient>
+            <radialGradient id="cushionInner" cx="55%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#050608"/>
+              <stop offset="70%" stop-color="#101218"/>
+              <stop offset="100%" stop-color="#2a2f39"/>
+            </radialGradient>
+            <linearGradient id="armGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#14171e"/>
+              <stop offset="50%" stop-color="#424957"/>
+              <stop offset="100%" stop-color="#161921"/>
+            </linearGradient>
+          </defs>
+
+          <path d="M 118 112 L 88 188 L 116 196 L 146 116 Z" fill="#181b23" stroke="#0c0e13" stroke-width="1"/>
+          <path d="M 140 82 L 158 68 L 178 92 L 154 106 Z" fill="#232833"/>
+          <circle cx="152" cy="86" r="4.2" fill="#d1d5db"/>
+          <circle cx="152" cy="86" r="1.8" fill="#334155"/>
+
+          <g transform="translate(86, 272) rotate(-18)">
+            <ellipse cx="-24" cy="0" rx="52" ry="78" fill="url(#shellMain)" stroke="#090b0f" stroke-width="1.5"/>
+            <ellipse cx="4" cy="2" rx="48" ry="76" fill="url(#cushionOuter)"/>
+            <ellipse cx="14" cy="2" rx="22" ry="44" fill="url(#cushionInner)"/>
+            <circle cx="-44" cy="48" r="6.5" fill="#07080a" stroke="#3b424f" stroke-width="1.2"/>
+            <circle cx="-44" cy="48" r="4.2" fill="#020304"/>
+            <rect x="-32" y="61" width="16" height="6.5" rx="3.2" fill="#050608" stroke="#cbd5e1" stroke-width="1.2"/>
+            <rect x="-70" y="6" width="5" height="22" rx="2.5" fill="#475569" opacity="0.7"/>
+          </g>
+
+          <path d="M 102 108 C 122 18, 258 -12, 306 64 C 318 82, 320 112, 314 142 L 292 142 C 296 112, 294 88, 282 72 C 244 20, 160 44, 140 110 Z"
+                fill="url(#bandOuter)" stroke="#0a0c10" stroke-width="1.5"/>
+          <path d="M 134 94 C 154 28, 240 12, 284 56 C 272 72, 240 82, 188 108 C 166 118, 148 112, 134 94 Z"
+                fill="url(#bandPad)" stroke="#0b0d12" stroke-width="1.2"/>
+
+          <path d="M 284 96 C 306 96, 320 108, 320 132 C 320 154, 308 172, 290 184 L 266 176 C 280 164, 288 148, 288 130 C 288 116, 282 108, 272 104 Z"
+                fill="url(#armGrad)" stroke="#0b0d12" stroke-width="1.2"/>
+
+          <g transform="translate(292, 118) scale(0.55) rotate(-8)" fill="#e2e8f0" opacity="0.92">
+            <path d="M18 4C9.5 4 4 10.5 4 18.5c0 5.1 2.7 9.6 6.8 12.1L10 36h6l.8-3.5c.8.2 1.7.3 2.5.3s1.7-.1 2.5-.3L22.5 36h6l-.8-5.4c4.1-2.5 6.8-7 6.8-12.1C34.5 10.5 28.5 4 18 4zm-4.5 17.5a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm9 0a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z"/>
+          </g>
+
+          <g transform="translate(216, 250) rotate(22)">
+            <ellipse cx="-26" cy="-4" rx="54" ry="86" fill="url(#cushionOuter)"/>
+            <ellipse cx="6" cy="0" rx="68" ry="96" fill="url(#shellMain)" stroke="#0a0c10" stroke-width="1.6"/>
+            <ellipse cx="14" cy="-2" rx="58" ry="84" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.8"/>
+            <path d="M -26 -82 C -46 -40, -48 2, -32 34" fill="none" stroke="#080a0e" stroke-width="7" stroke-linecap="round"/>
+            <path d="M -24 -80 C -42 -40, -44 0, -29 30" fill="none" stroke="#363d4a" stroke-width="2" stroke-linecap="round"/>
+            <rect x="-12" y="64" width="3" height="12" rx="1.5" fill="#06070a"/>
+            <line x1="20" y1="36" x2="20" y2="45" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+
+            <g transform="translate(18, 86)">
+              <circle cx="0" cy="0" r="24" fill="#101319" stroke="#383f4d" stroke-width="1.5"/>
+              <path d="M -18 -14 A 22 22 0 0 1 18 -14" fill="none" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+              <text x="-17" y="-2" fill="#cbd5e1" font-size="6.2" font-weight="700" transform="rotate(-48 -17 -2)">MIN</text>
+              <text x="11" y="-11" fill="#cbd5e1" font-size="6.2" font-weight="700" transform="rotate(46 11 -11)">MAX</text>
+              <circle cx="0" cy="2" r="15" fill="#191d26" stroke="#050608" stroke-width="1.5"/>
+              <circle cx="-3" cy="-1" r="4" fill="rgba(255,255,255,0.06)"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="shadow-pad" aria-hidden="true"></div>
+
+      <div class="specs">
+        <div class="spec"><div class="spec-k">Device</div><div class="spec-v" id="v-name">-</div></div>
+        <div class="spec"><div class="spec-k">Chipset</div><div class="spec-v" id="v-chip">-</div></div>
+        <div class="spec"><div class="spec-k">Hardware</div><div class="spec-v" id="v-hw">-</div></div>
+        <div class="spec"><div class="spec-k">Firmware</div><div class="spec-v" id="v-fw">-</div></div>
+        <div class="spec"><div class="spec-k">Battery</div><div class="spec-v" id="v-bat">-</div></div>
+        <div class="spec"><div class="spec-k">Active EQ</div><div class="spec-v" id="v-eq">-</div></div>
+      </div>
+    </section>
+
+    <div class="side-col">
+      <section class="panel">
+        <h2 class="panel-title">Audio &amp; Modes</h2>
+        <div class="actions">
+          <button class="rawbtn" data-hex="055A040001F4000A" data-label="Spatial Audio" data-mode="SPATIAL" disabled>Spatial Audio</button>
+          <button class="rawbtn" data-hex="055A040001F4000B" data-label="Standard Audio" data-mode="STANDARD" disabled>Standard Audio</button>
+        </div>
+        <div class="actions">
+          <button class="rawbtn" data-hex="055A04000111A400" data-label="Low Latency On" disabled>Low Latency On</button>
+          <button class="rawbtn" data-hex="055A04000111A500" data-label="Low Latency Off" disabled>Low Latency Off</button>
+        </div>
+        <div class="actions">
+          <button class="rawbtn" data-hex="055A040000010101" data-label="Personal Sound On" disabled>Personal Sound On</button>
+          <button class="rawbtn" data-hex="055A040000010100" data-label="Personal Sound Off" disabled>Personal Sound Off</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const RACE_UUID = "00000000-0000-0000-0099-aabbccddeeff";
+const $ = id => document.getElementById(id);
+const hex = s => Uint8Array.from(s.match(/../g).map(h => parseInt(h, 16)));
+const ascii = b => [...b].filter(x => x >= 0x20 && x < 0x7f).map(x => String.fromCharCode(x)).join("").trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const REQ = {
+  name:    { bytes: hex("055A0600000A02F26400"), cmd: 0x0A00, types: [0x5B] },
+  chip:    { bytes: hex("055A0600000A0210E803"), cmd: 0x0A00, types: [0x5B] },
+  hw:      { bytes: hex("055A0600000A11F50A00"), cmd: 0x0A00, types: [0x5B] },
+  fw:      { bytes: hex("055A0300071C00"),       cmd: 0x1C07, types: [0x5D] },
+  battery: { bytes: hex("055A0300D60C00"),       cmd: 0x0CD6, types: [0x5D] },
+  eqGet:   { bytes: hex("055A040001090000"),     cmd: 0x0901, types: [0x5B] },
+};
+
+const EQ_THEMES = {
+  1: { label: "Music",   a: "#6366f1", b: "#22d3ee", glow: "rgba(99, 102, 241, 0.25)" },
+  2: { label: "Podcast", a: "#06b6d4", b: "#67e8f9", glow: "rgba(34, 211, 238, 0.23)" },
+  3: { label: "Movie",   a: "#ec4899", b: "#f472b6", glow: "rgba(236, 72, 153, 0.23)" },
+  7: { label: "Custom",  a: "#a855f7", b: "#c084fc", glow: "rgba(168, 85, 247, 0.25)" },
+};
+const EQ_PRESETS = Object.entries(EQ_THEMES).map(([idx, t]) => ({ idx: Number(idx), label: t.label }));
+const eqLabelByIdx = idx => EQ_THEMES[idx]?.label || `Preset ${idx}`;
+
+let port = null, writer = null, reader = null, loopDone = null;
+let rx = new Uint8Array(0), pending = [], queue = Promise.resolve(), busy = false;
+let activeEqIdx = 1;
+
+function applyTheme(idx) {
+  activeEqIdx = EQ_THEMES[idx] ? Number(idx) : 1;
+  const t = EQ_THEMES[activeEqIdx];
+  const root = document.documentElement.style;
+  root.setProperty("--theme-a", t.a);
+  root.setProperty("--theme-b", t.b);
+  root.setProperty("--theme-glow", t.glow);
+  document.querySelectorAll(".eq-motif").forEach(g => g.classList.remove("active"));
+  $(`motif-${activeEqIdx}`)?.classList.add("active");
+}
+function notify(msg, cls = "") {
+  const el = $("notice");
+  el.textContent = msg;
+  el.className = cls;
+}
+function setStatus(text, cls = "") {
+  const s = $("status");
+  s.textContent = text;
+  s.className = "pill" + (cls ? " " + cls : "");
+}
+function pulseModel(modeLabel = null) {
+  if (modeLabel) $("svg-mode").textContent = modeLabel;
+  applyTheme(activeEqIdx);
+  const zone = $("float-zone");
+  zone.classList.add("pulse");
+  setTimeout(() => zone.classList.remove("pulse"), 280);
+}
+function ui(connected) {
+  $("disconnect").disabled = !connected;
+  $("refresh").disabled = !connected || busy;
+  document.querySelectorAll("#eqbtns button, .rawbtn").forEach(b => b.disabled = !connected || busy);
+  $("connect").disabled = connected;
+  $("connect2").disabled = connected;
+}
+
+function feed(chunk) {
+  const m = new Uint8Array(rx.length + chunk.length);
+  m.set(rx); m.set(chunk, rx.length); rx = m;
+  for (;;) {
+    const i = rx.indexOf(0x05);
+    if (i < 0) { rx = new Uint8Array(0); return; }
+    if (i > 0) rx = rx.slice(i);
+    if (rx.length < 4) return;
+    const type = rx[1];
+    if (![0x5A, 0x5B, 0x5C, 0x5D].includes(type)) { rx = rx.slice(1); continue; }
+    const len = rx[2] | (rx[3] << 8);
+    if (rx.length < 4 + len) return;
+    const raw = rx.slice(0, 4 + len);
+    rx = rx.slice(4 + len);
+    handle({ type, raw, cmd: len >= 2 ? (raw[4] | (raw[5] << 8)) : -1, payload: raw.slice(6) });
+  }
+}
+function handle(f) {
+  const i = pending.findIndex(p => p.cmd === f.cmd && p.types.includes(f.type));
+  if (i >= 0) {
+    const p = pending.splice(i, 1)[0];
+    clearTimeout(p.timer);
+    p.resolve(f);
+  }
+}
+function ask(req, ms = 3000) {
+  const run = () => new Promise((resolve, reject) => {
+    const p = { cmd: req.cmd, types: req.types, resolve };
+    p.timer = setTimeout(() => { pending = pending.filter(x => x !== p); reject(new Error("Timeout")); }, ms);
+    pending.push(p);
+    writer.write(req.bytes).catch(reject);
+  });
+  const r = queue.then(run, run);
+  queue = r.catch(() => {});
+  return r;
+}
+async function sendRawHex(h, label = "Command", modeLabel = null) {
+  await writer.write(hex(h));
+  pulseModel(modeLabel);
+  notify(`${label} sent.`, "ok");
+}
+
+const last = f => f.payload[f.payload.length - 1];
+async function readEq() {
+  const f = await ask(REQ.eqGet);
+  const idx = last(f);
+  $("v-eq").textContent = eqLabelByIdx(idx);
+  applyTheme(idx);
+  document.querySelectorAll("#eqbtns button").forEach(b => b.classList.toggle("on", Number(b.dataset.idx) === idx));
+}
+async function refreshAll() {
+  busy = true; ui(true);
+  try {
+    $("v-name").textContent = ascii((await ask(REQ.name)).payload) || "-";
+    $("v-chip").textContent = ascii((await ask(REQ.chip)).payload) || "-";
+    $("v-hw").textContent = ascii((await ask(REQ.hw)).payload) || "-";
+    $("v-fw").textContent = ascii((await ask(REQ.fw)).payload) || "-";
+    $("v-bat").textContent = "%" + last(await ask(REQ.battery));
+    await readEq();
+    setStatus("Connected", "ok");
+    notify("Device synced.", "ok");
+  } catch (e) {
+    notify(e.message, "err");
+    setStatus("Error", "err");
+  }
+  busy = false; ui(true);
+}
+async function setEqPreset(preset) {
+  busy = true; ui(true);
+  try {
+    const req = {
+      bytes: Uint8Array.of(0x05, 0x5A, 0x05, 0x00, 0x00, 0x09, 0x00, 0x00, preset.idx),
+      cmd: 0x0900,
+      types: [0x5B],
+    };
+    const ack = await ask(req);
+    if (last(ack) !== 0) throw new Error(`Rejected (${last(ack)})`);
+    await sleep(300);
+    await readEq();
+    pulseModel();
+    notify(`EQ set to ${preset.label}.`, "ok");
+  } catch (e) {
+    applyTheme(activeEqIdx);
+    notify(e.message, "err");
+  }
+  busy = false; ui(true);
+}
+
+async function connect(useFilter = true) {
+  if (!navigator.serial) { notify("Web Serial unavailable.", "err"); return; }
+  try {
+    setStatus("Selecting…");
+    const opts = { allowedBluetoothServiceClassIds: [RACE_UUID] };
+    if (useFilter) opts.filters = [{ bluetoothServiceClassId: RACE_UUID }];
+    port = await navigator.serial.requestPort(opts);
+    setStatus("Connecting…");
+    await port.open({ baudRate: 115200 });
+    writer = port.writable.getWriter();
+    reader = port.readable.getReader();
+    loopDone = (async () => {
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) feed(value);
+        }
+      } catch (e) {
+        notify(e.message, "err");
+      } finally {
+        reader.releaseLock();
+      }
+    })();
+    ui(true);
+    await refreshAll();
+  } catch (e) {
+    notify(e.message, "err");
+    setStatus("Error", "err");
+    ui(false);
+  }
+}
+async function disconnect() {
+  try {
+    await reader?.cancel();
+    await loopDone;
+    writer?.releaseLock();
+    await port?.close();
+  } catch (e) {
+    notify(e.message, "err");
+  }
+  port = writer = reader = null;
+  pending = [];
+  rx = new Uint8Array(0);
+  setStatus("Disconnected");
+  ui(false);
+}
+
+for (const p of EQ_PRESETS) {
+  const b = document.createElement("button");
+  b.textContent = p.label;
+  b.dataset.idx = p.idx;
+  b.disabled = true;
+  b.onclick = () => {
+    applyTheme(p.idx);
+    setEqPreset(p);
+  };
+  $("eqbtns").appendChild(b);
+}
+document.querySelectorAll(".rawbtn").forEach(b => {
+  b.onclick = () => sendRawHex(b.dataset.hex, b.dataset.label || "Command", b.dataset.mode || null).catch(e => notify(e.message, "err"));
+});
+$("connect").onclick = () => connect(true);
+$("connect2").onclick = () => connect(false);
+$("disconnect").onclick = disconnect;
+$("refresh").onclick = refreshAll;
+</script>
+</body>
+</html>
