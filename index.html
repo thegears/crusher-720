@@ -509,7 +509,8 @@ let rx = new Uint8Array(0), pending = [], queue = Promise.resolve(), busy = fals
 let activeEqIdx = 1;
 
 function applyTheme(idx) {
-  activeEqIdx = EQ_THEMES[idx] ? Number(idx) : 1;
+  if (!EQ_THEMES[idx]) return;
+  activeEqIdx = Number(idx);
   const t = EQ_THEMES[activeEqIdx];
   const root = document.documentElement.style;
   root.setProperty("--theme-a", t.a);
@@ -620,8 +621,9 @@ async function setEqPreset(preset) {
     };
     const ack = await ask(req);
     if (last(ack) !== 0) throw new Error(`Rejected (${last(ack)})`);
-    await sleep(300);
-    await readEq();
+    applyTheme(preset.idx);
+    $("v-eq").textContent = preset.label;
+    document.querySelectorAll("#eqbtns button").forEach(b => b.classList.toggle("on", Number(b.dataset.idx) === preset.idx));
     pulseModel();
     notify(`EQ set to ${preset.label}.`, "ok");
   } catch (e) {
